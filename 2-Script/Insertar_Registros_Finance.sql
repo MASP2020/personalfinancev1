@@ -1,0 +1,112 @@
+Use finance;
+
+/*
+
+Select * from roles;
+Select * from Users;
+Select * from type_accounts;
+Select * from banks;
+Select * from accounts;
+Select * from categories;
+Select * from shops;
+Select * from transactions;
+
+*/
+
+/* Insertar datos tabla roles */
+INSERT INTO roles (DescriptionRol)
+VALUES 
+	('admin'),
+    ('operator');
+
+/* Insertar datos tabla usuarios */
+INSERT INTO Users (status, login, FirstName, LastName, id_rol)
+VALUES 
+	('A', 'msanchez', 	'Manuel', 		'Alejandro', 	1),
+    ('A', 'kcaba', 		'Karem', 		'Caba', 		2),
+    ('I', 'jbeato', 	'Juan Daniel', 	'Beato', 		1);
+
+/* Insertar datos tabla type_accounts */
+
+INSERT INTO type_accounts (DescripTypeAccount)
+VALUES 
+	('Ahorro'),
+    ('Debito'),
+    ('Cuenta Corriente'),
+    ('Tarjeta de Crédito RD$'),
+    ('Tarjeta de Crédito USD$');
+
+/* Insertar en la tabla de Bancos */
+
+INSERT INTO Banks (BankName, ManagerAccount, ManagerPhone, ManagerEmail)
+VALUES 
+    ('Banco Popular', 	'María de Jesús', 			'809-111-1111', 'MariadeJesus@correo1.com'),
+	('Banco BHD', 		'Pedro de la Iglesias', 	'809-222-2222', 'PedrodelaIglesias@correo2.com'),
+    ('Wells Fargo', 	'Juan Bautista', 			'809-333-3333', 'JuanBautista@correo3.com'),
+    ('Banco x', 		'Elías el Profeta', 		'809-444-4444', 'EliaselProfeta@correo4.com');
+
+/* Insertar datos tabla type_accounts */
+INSERT INTO accounts (account, currency, id_bank, id_type_account)
+VALUES 
+	('123123123123', 'RD$', 	2, 1),
+    ('234234234234', 'USD$', 	3, 2),
+    ('345345345345', 'EUR', 	1, 3),
+    ('456456456456', 'RD$', 	2, 4),
+    ('4540-9999-8578-2345', 'RD$', 	2, 5);
+
+/* Insertar datos en la tabla de categorías */
+INSERT INTO categories (description_category)
+VALUES 
+	('Compra activos'),
+    ('Gastos alimentación'),
+    ('Gastos de combustibles'),
+    ('Gastos vehículos'),
+    ('Gastos Familia SC'),
+    ('Gastos lavandería'),
+    ('Gastos varios'),
+    ('Gastos médicos o farmacias'),
+    ('Gastos alquileres'),
+    ('Gastos por reparaciones'),
+    ('Gastos por hogar'),
+    ('Gastos por clasificar');
+
+/* Insertar nombre de los comercios más frecuentes en la tabla shops */
+Select * from shops;
+INSERT INTO shops (id_category, description_shops)
+VALUES 
+	(4, 'AAA'),
+	(5, 'Amazon.com'),
+	(4, 'American Auto Export LLC'),
+	(4, 'AutoZone'),
+	(11, 'BrandsMart USA'),
+	(2, 'Bravo Supermarket'),
+	(5, 'CHOWTIME GRILL & BUFFET'),
+	(5, 'Churromanía'),
+	(5, 'Dollar Tree'),
+	(3, 'Exxon Mobil'),
+	(5, 'Family Dollar'),
+	(11, 'Home Depot'),
+	(4, 'Hyundai'),
+	(11, 'IKEA'),
+	(2, 'Key Food Fresh'),
+	(5, 'Pollo Tropical'),
+	(2, 'Publix'),
+	(11, 'Ross'),
+	(2, 'Sedanos'),
+	(5, 'Starbucks'),
+	(11, 'Target Sawgrass'),
+	(8, 'Walgreens'),
+	(2, 'Walmart Supermarket'),
+    (3, 'Shell');
+    
+    
+/* Insertar transacciones realizadas en tabla transactions */    
+Select * from transactions;
+INSERT INTO transactions (date_transaction, id_account, id_shop, transaction_ref, Subtotal, Tax, Tip, TotalMount)
+VALUES
+	('2026/09/20', 5, 	18, 'N/P', 	36.99, 		2.59, 	0.00, 	39.58),
+    ('2026/09/20', 5,	14, 'N/P',  100.98, 	7.07, 	0.00, 	108.05), 
+	('2026/09/20', 5,	23,	'N/P', 	43.12, 	 	1.26,	0.00, 	44.38),
+	('2026/09/21', 5,	11,	'N/P', 	54.45, 	 	3.06, 	0.00, 	57.51), 
+	('2026/09/22', 5,	23,	'N/P', 	13.84, 	 	0.97,	0.00, 	14.81), 
+	('2026/09/22', 5,	23,	'N/P',	20.00, 	 	1.40, 	0.00, 	21.40); 
