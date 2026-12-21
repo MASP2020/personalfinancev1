@@ -20,25 +20,39 @@ DROP TABLE IF EXISTS `categories`;
 
 /***********************************************************************************/
 /*  Tabla de Roles */
-CREATE TABLE roles (
-		id_rol 			int Not Null AUTO_INCREMENT,
-		DescriptionRol	Varchar(20) Not Null,
-		PRIMARY KEY (id_rol));
+CREATE TABLE IF NOT EXISTS rols (
+    id_rol INT AUTO_INCREMENT PRIMARY KEY,
+    descriptionrol VARCHAR(80) NOT NULL UNIQUE,
+    status CHAR(1) NOT NULL DEFAULT 'A' COMMENT 'A = Activo, I = Inactivo',
+    can_manage_users TINYINT(1) NOT NULL DEFAULT 0,
+    can_manage_config TINYINT(1) NOT NULL DEFAULT 0,
+    can_import TINYINT(1) NOT NULL DEFAULT 0,
+    can_edit_transactions TINYINT(1) NOT NULL DEFAULT 1,
+    can_view_reports TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_rols_status CHECK (status IN ('A', 'I'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
                 
 /* Tabla de usuarios */
-CREATE TABLE users (
-		id_user 		int Not Null AUTO_INCREMENT,
-		status			char(1) Not Null DEFAULT 'A',
-		login			Varchar(12) Not Null,
-		FirstName		Varchar(25) Not Null,
-		LastName		Varchar(25) Not Null,
-		securekey		Varchar(12),
-		id_rol			int,
-		PRIMARY KEY (id_user),
-		key `users_foreign_foreign_id_rol` (id_rol),
-		Constraint `users_foreign_foreign_id_rol` Foreign Key (id_rol) References `roles` (id_rol) ON DELETE CASCADE ON UPDATE CASCADE,
-        CONSTRAINT chk_estado_usuario CHECK (status IN ('A', 'I'))
-		);
+CREATE TABLE IF NOT EXISTS Users (
+    id_user INT AUTO_INCREMENT PRIMARY KEY,
+    status CHAR(1) NOT NULL DEFAULT 'A' COMMENT 'A = Activo, I = Inactivo',
+    login VARCHAR(60) NOT NULL,
+    FirstName VARCHAR(100) NOT NULL,
+    LastName VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NULL,
+    securekey VARCHAR(255) NOT NULL COMMENT 'Almacenar hash encriptado (ej. PBKDF2/bcrypt), nunca texto plano',
+    id_rol INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uq_users_login UNIQUE (login),
+    CONSTRAINT uq_users_email UNIQUE (email),
+    CONSTRAINT chk_users_status CHECK (status IN ('A', 'I')),
+    CONSTRAINT fk_users_rol FOREIGN KEY (id_rol) REFERENCES rols(id_rol)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /* Tabla de Bancos */
 CREATE TABLE banks (

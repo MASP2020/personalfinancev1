@@ -2,7 +2,7 @@ Use finance;
 
 /*
 
-Select * from roles;
+Select * from rols;
 Select * from Users;
 Select * from type_accounts;
 Select * from banks;
@@ -14,17 +14,36 @@ Select * from transactions;
 */
 
 /* Insertar datos tabla roles */
-INSERT INTO roles (DescriptionRol)
-VALUES 
-	('admin'),
-    ('operator');
+INSERT IGNORE INTO rols (descriptionrol, status, can_manage_users, can_manage_config, can_import, can_edit_transactions, can_view_reports)
+VALUES
+    ('Administrador', 'A', 1, 1, 1, 1, 1),
+    ('Operador', 'A', 0, 0, 1, 1, 1),
+    ('Consulta', 'A', 0, 0, 0, 0, 1);
 
-/* Insertar datos tabla usuarios */
-INSERT INTO Users (status, login, FirstName, LastName, id_rol)
-VALUES 
-	('A', 'msanchez', 	'Manuel', 		'Alejandro', 	1),
-    ('A', 'kcaba', 		'Karem', 		'Caba', 		2),
-    ('I', 'jbeato', 	'Juan Daniel', 	'Beato', 		1);
+/* Insertar datos tabla Users */
+
+INSERT INTO Users (
+    status,
+    login,
+    FirstName,
+    LastName,
+    securekey,
+    id_rol
+) VALUES (
+    'A',
+    'msanchez',
+    'Manuel',
+    'Sanchez',
+    'f23123e010426c1a4080ea2d494a7fbe:cf0a080907c0770dbdeb7e06e38daae7a07def299f2c5b3343d06e884b9b5473',
+    (SELECT id_rol FROM rols WHERE descriptionrol = 'Administrador' LIMIT 1)
+)
+ON DUPLICATE KEY UPDATE
+    status = VALUES(status),
+    FirstName = VALUES(FirstName),
+    LastName = VALUES(LastName),
+    securekey = VALUES(securekey),
+    id_rol = VALUES(id_rol);
+
 
 /* Insertar datos tabla type_accounts */
 
@@ -122,7 +141,8 @@ VALUES
     ('Reilly Auto Parts'),
     ('Saver Auto Insurance'),
     ('Seviano Gas'),
-    ('Super BINS (Amazon');
+    ('Super BINS (Amazon'),
+    ('Little Caesars');
     
     
 /* Insertar transacciones realizadas en tabla transactions */    
