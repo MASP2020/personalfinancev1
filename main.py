@@ -2,6 +2,8 @@
 # 1.- Importar módulos o librerías
 
 import time, datetime
+import importlib
+import_router = importlib.import_module("import").router
 
 from connection import get_connection  # Importar la función para conectarse a la Base de Datos connection.py
 from mant_type_accounts import router as type_accounts_router
@@ -77,6 +79,7 @@ MENU_OPCIONES = [
                 "id": "importar_transacciones",
                 "titulo": "Importar transacciones",
                 "descripcion": "Cargar transacciones desde un archivo.",
+                "url": "/import/",
             },
         ],
     },
@@ -133,7 +136,7 @@ app.include_router(accounts_router)
 app.include_router(categories_router)
 app.include_router(shops_router)
 app.include_router(transactions_router)
-
+app.include_router(import_router)
 
 def generar_html_menu():
     bloques = []

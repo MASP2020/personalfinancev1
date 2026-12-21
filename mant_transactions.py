@@ -20,12 +20,14 @@ TABLE_NAME = "transactions"
 PK_COLUMN = "Id_transaction"
 ACCOUNTS_TABLE = "accounts"
 SHOPS_TABLE = "shops"
+CATEGORIES_TABLE = "categories"
 
 
 class TransactionIn(BaseModel):
     date_transaction: str
     id_account: int
     Transaction_ref: Optional[str] = ""
+    id_category: int
     id_shop: int
     Subtotal: float = 0.0
     Tax: float = 0.0
@@ -64,6 +66,8 @@ def validar_payload(payload: TransactionIn):
 
     if payload.id_account <= 0:
         raise HTTPException(status_code=400, detail="Debes seleccionar una cuenta válida.")
+    if payload.id_category <= 0:
+        raise HTTPException(status_code=400, detail="Debes seleccionar una categoría válida.")
     if payload.id_shop <= 0:
         raise HTTPException(status_code=400, detail="Debes seleccionar un comercio válido.")
 
@@ -76,7 +80,7 @@ def validar_payload(payload: TransactionIn):
         else round(subtotal + tax + tip, 2)
     )
 
-    return fecha_sql, payload.id_account, referencia, payload.id_shop, subtotal, tax, tip, total
+    return fecha_sql, payload.id_account, referencia, payload.id_category, payload.id_shop, subtotal, tax, tip, total
 
 
 def serializar_fila(row: dict) -> dict:
@@ -114,10 +118,15 @@ def listar_opciones():
         cursor.execute(f"SELECT id_account, Account FROM {ACCOUNTS_TABLE} ORDER BY Account")
         accounts = cursor.fetchall()
 
+        cursor.execute(
+            f"SELECT id_category, description_category FROM {CATEGORIES_TABLE} ORDER BY description_category"
+        )
+        categories = cursor.fetchall()
+
         cursor.execute(f"SELECT id_shop, description_shops FROM {SHOPS_TABLE} ORDER BY description_shops")
         shops = cursor.fetchall()
 
-        return {"accounts": accounts, "shops": shops}
+        return {"accounts": accounts, "categories": categories, "shops": shops}
     except Error as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
@@ -141,6 +150,8 @@ def listar_transactions():
                 tr.id_account,
                 a.Account,
                 tr.Transaction_ref,
+                tr.id_category,
+                c.description_category,
                 tr.id_shop,
                 s.description_shops,
                 tr.Subtotal,
@@ -149,6 +160,7 @@ def listar_transactions():
                 tr.TotalMount
             FROM {TABLE_NAME} tr
             LEFT JOIN {ACCOUNTS_TABLE} a ON tr.id_account = a.id_account
+            LEFT JOIN {CATEGORIES_TABLE} c ON tr.id_category = c.id_category
             LEFT JOIN {SHOPS_TABLE} s ON tr.id_shop = s.id_shop
             ORDER BY tr.date_transaction DESC, tr.{PK_COLUMN} DESC
         """
@@ -166,7 +178,7 @@ def listar_transactions():
 
 @router.post("/api")
 def crear_transaction(payload: TransactionIn):
-    fecha_sql, id_account, referencia, id_shop, subtotal, tax, tip, total = validar_payload(payload)
+    fecha_sql, id_account, referencia, id_category, id_shop, subtotal, tax, tip, total = validar_payload(payload)
     conn = None
     cursor = None
     try:
@@ -174,10 +186,10 @@ def crear_transaction(payload: TransactionIn):
         cursor = conn.cursor()
         query = f"""
             INSERT INTO {TABLE_NAME}
-                (date_transaction, id_account, Transaction_ref, id_shop, Subtotal, Tax, Tip, TotalMount)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                (date_transaction, id_account, Transaction_ref, id_category, id_shop, Subtotal, Tax, Tip, TotalMount)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
-        cursor.execute(query, (fecha_sql, id_account, referencia, id_shop, subtotal, tax, tip, total))
+        cursor.execute(query, (fecha_sql, id_account, referencia, id_category, id_shop, subtotal, tax, tip, total))
         conn.commit()
         return {"Id_transaction": cursor.lastrowid, "message": "Transacción creada correctamente."}
     except Error as e:
@@ -191,7 +203,7 @@ def crear_transaction(payload: TransactionIn):
 
 @router.put("/api/{record_id}")
 def actualizar_transaction(record_id: int, payload: TransactionIn):
-    fecha_sql, id_account, referencia, id_shop, subtotal, tax, tip, total = validar_payload(payload)
+    fecha_sql, id_account, referencia, id_category, id_shop, subtotal, tax, tip, total = validar_payload(payload)
     conn = None
     cursor = None
     try:
@@ -202,6 +214,7 @@ def actualizar_transaction(record_id: int, payload: TransactionIn):
             SET date_transaction = %s,
                 id_account = %s,
                 Transaction_ref = %s,
+                id_category = %s,
                 id_shop = %s,
                 Subtotal = %s,
                 Tax = %s,
@@ -209,7 +222,10 @@ def actualizar_transaction(record_id: int, payload: TransactionIn):
                 TotalMount = %s
             WHERE {PK_COLUMN} = %s
         """
-        cursor.execute(query, (fecha_sql, id_account, referencia, id_shop, subtotal, tax, tip, total, record_id))
+        cursor.execute(
+            query,
+            (fecha_sql, id_account, referencia, id_category, id_shop, subtotal, tax, tip, total, record_id),
+        )
         conn.commit()
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Transacción no encontrada.")
@@ -299,7 +315,7 @@ def pantalla_transactions():
             .btn-edit { background: #f59e0b; color: #ffffff; padding: 6px 10px; font-size: 12px; }
             .btn-delete { background: #ef4444; color: #ffffff; padding: 6px 10px; font-size: 12px; }
             .table-wrap { width: 100%; overflow-x: auto; }
-            table { width: 100%; border-collapse: collapse; margin-top: 8px; min-width: 900px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 8px; min-width: 980px; }
             th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
             th { background: #f8fafc; color: #334155; }
             .text-right { text-align: right; white-space: nowrap; }
@@ -334,7 +350,7 @@ def pantalla_transactions():
                         <input type="date" id="date_transaction" required />
                     </div>
                     <div class="field">
-                        <label for="id_account"># Cuenta</label>
+                        <label for="id_account">ID Cuenta</label>
                         <select id="id_account" required>
                             <option value="">-- Seleccionar Cuenta --</option>
                         </select>
@@ -342,6 +358,12 @@ def pantalla_transactions():
                     <div class="field">
                         <label for="Transaction_ref"># Referencia</label>
                         <input type="text" id="Transaction_ref" placeholder="Ej. REF-001" />
+                    </div>
+                    <div class="field">
+                        <label for="id_category">Categoría</label>
+                        <select id="id_category" required>
+                            <option value="">-- Seleccionar Categoría --</option>
+                        </select>
                     </div>
                     <div class="field">
                         <label for="id_shop">Nombre Comercio</label>
@@ -379,7 +401,7 @@ def pantalla_transactions():
                 <input
                     type="text"
                     id="search-input"
-                    placeholder="Buscar por ID, fecha (mm/dd/yyyy), cuenta, referencia o comercio..."
+                    placeholder="Buscar por ID, fecha (mm/dd/yyyy), cuenta, referencia, categoría o comercio..."
                     oninput="filtrarDatos()"
                 />
                 <button type="button" class="btn btn-secondary" onclick="limpiarBusqueda()">Limpiar</button>
@@ -391,8 +413,9 @@ def pantalla_transactions():
                         <tr>
                             <th>ID</th>
                             <th>Fecha Transacción</th>
-                            <th># Cuenta</th>
+                            <th>ID Cuenta</th>
                             <th># Referencia</th>
+                            <th>Categoría</th>
                             <th>Nombre Comercio</th>
                             <th class="text-right">Subtotal</th>
                             <th class="text-right">Impuestos</th>
@@ -498,6 +521,15 @@ def pantalla_transactions():
                         selectAccount.appendChild(opt);
                     });
 
+                    const selectCategory = document.getElementById('id_category');
+                    selectCategory.innerHTML = '<option value="">-- Seleccionar Categoría --</option>';
+                    data.categories.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c.id_category;
+                        opt.textContent = c.description_category;
+                        selectCategory.appendChild(opt);
+                    });
+
                     const selectShop = document.getElementById('id_shop');
                     selectShop.innerHTML = '<option value="">-- Seleccionar Comercio --</option>';
                     data.shops.forEach(s => {
@@ -531,7 +563,7 @@ def pantalla_transactions():
                 } else {
                     datosFiltrados = todosLosDatos.filter(item => {
                         const texto = normalizar(
-                            `${item.Id_transaction} ${item.date_transaction_fmt || ''} ${item.Account || ''} ${item.Transaction_ref || ''} ${item.description_shops || ''}`
+                            `${item.Id_transaction} ${item.date_transaction_fmt || ''} ${item.Account || ''} ${item.Transaction_ref || ''} ${item.description_category || ''} ${item.description_shops || ''}`
                         );
                         return texto.includes(termino);
                     });
@@ -565,7 +597,7 @@ def pantalla_transactions():
                 const paginaDatos = datosFiltrados.slice(inicio, inicio + tamanoPagina);
 
                 if (paginaDatos.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="10">No hay transacciones registradas.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="11">No hay transacciones registradas.</td></tr>';
                 } else {
                     paginaDatos.forEach(item => {
                         const tr = document.createElement('tr');
@@ -574,6 +606,7 @@ def pantalla_transactions():
                             <td>${escapeHtml(item.date_transaction_fmt || '')}</td>
                             <td>${escapeHtml(item.Account || item.id_account || '')}</td>
                             <td>${escapeHtml(item.Transaction_ref || '')}</td>
+                            <td>${escapeHtml(item.description_category || item.id_category || '')}</td>
                             <td>${escapeHtml(item.description_shops || item.id_shop || '')}</td>
                             <td class="text-right">${formatearMoneda(item.Subtotal)}</td>
                             <td class="text-right">${formatearMoneda(item.Tax)}</td>
@@ -614,6 +647,7 @@ def pantalla_transactions():
                 document.getElementById('date_transaction').value = item.date_transaction_iso || '';
                 document.getElementById('id_account').value = item.id_account ?? '';
                 document.getElementById('Transaction_ref').value = item.Transaction_ref || '';
+                document.getElementById('id_category').value = item.id_category ?? '';
                 document.getElementById('id_shop').value = item.id_shop ?? '';
                 document.getElementById('Subtotal').value = Number(item.Subtotal || 0).toFixed(2);
                 document.getElementById('Tax').value = Number(item.Tax || 0).toFixed(2);
@@ -628,6 +662,7 @@ def pantalla_transactions():
                 document.getElementById('date_transaction').value = fechaHoyISO();
                 document.getElementById('id_account').value = '';
                 document.getElementById('Transaction_ref').value = '';
+                document.getElementById('id_category').value = '';
                 document.getElementById('id_shop').value = '';
                 document.getElementById('Subtotal').value = '0.00';
                 document.getElementById('Tax').value = '0.00';
@@ -643,6 +678,7 @@ def pantalla_transactions():
                     date_transaction: document.getElementById('date_transaction').value,
                     id_account: parseInt(document.getElementById('id_account').value, 10),
                     Transaction_ref: document.getElementById('Transaction_ref').value,
+                    id_category: parseInt(document.getElementById('id_category').value, 10),
                     id_shop: parseInt(document.getElementById('id_shop').value, 10),
                     Subtotal: parseFloat(document.getElementById('Subtotal').value) || 0,
                     Tax: parseFloat(document.getElementById('Tax').value) || 0,

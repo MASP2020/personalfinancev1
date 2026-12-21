@@ -30,9 +30,12 @@ VALUES
 
 INSERT INTO type_accounts (DescripTypeAccount)
 VALUES 
-	('Ahorro'),
-    ('Debito'),
-    ('Cuenta Corriente'),
+	('Ahorro en RD$'),
+    ('Ahorro en USD$'),
+    ('Ahorro en EUR'),
+    ('Debito en RD'),
+    ('Cuenta Corriente en RD$'),
+    ('Cuenta Corriente en USD$'),
     ('Tarjeta de Crédito RD$'),
     ('Tarjeta de Crédito USD$');
 
@@ -72,41 +75,65 @@ VALUES
 
 /* Insertar nombre de los comercios más frecuentes en la tabla shops */
 Select * from shops;
-INSERT INTO shops (id_category, description_shops)
+INSERT INTO shops (description_shops)
 VALUES 
-	(4, 'AAA'),
-	(5, 'Amazon.com'),
-	(4, 'American Auto Export LLC'),
-	(4, 'AutoZone'),
-	(11, 'BrandsMart USA'),
-	(2, 'Bravo Supermarket'),
-	(5, 'CHOWTIME GRILL & BUFFET'),
-	(5, 'Churromanía'),
-	(5, 'Dollar Tree'),
-	(3, 'Exxon Mobil'),
-	(5, 'Family Dollar'),
-	(11, 'Home Depot'),
-	(4, 'Hyundai'),
-	(11, 'IKEA'),
-	(2, 'Key Food Fresh'),
-	(5, 'Pollo Tropical'),
-	(2, 'Publix'),
-	(11, 'Ross'),
-	(2, 'Sedanos'),
-	(5, 'Starbucks'),
-	(11, 'Target Sawgrass'),
-	(8, 'Walgreens'),
-	(2, 'Walmart Supermarket'),
-    (3, 'Shell');
+	('AAA'),
+	('Amazon.com'),
+	('American Auto Export LLC'),
+	('AutoZone'),
+	('BrandsMart USA'),
+	('Bravo Supermarket'),
+	('CHOWTIME GRILL & BUFFET'),
+	('Churromanía'),
+	('Dollar Tree'),
+	('Exxon Mobil'),
+	('Family Dollar'),
+	('Home Depot'),
+	('Hyundai'),
+	('IKEA'),
+	('Key Food Fresh'),
+	('Pollo Tropical'),
+	('Publix'),
+	('Ross'),
+	('Sedanos'),
+	('Starbucks'),
+	('Target Sawgrass'),
+	('Walgreens'),
+	('Walmart Supermarket'),
+    ('Shell'),
+    ('Shell'),
+    ('7ven Eleven'),
+    ('Avance Autoparts'),
+    ('Car Wash'),
+    ('Chevhron'),
+    ('CVS Pharmacy'),
+    ('El Imperio de la Comida'),
+    ('Fresco Supermarket'),
+    ('Jorge Luis Llona Vega'),
+    ('KWIK STOP'),
+    ('Little Caesars'),
+    ('Marathon'),
+    ('McDonals Restaurant'),
+    ('Navarro Discount Farmacy'),
+    ('NEW LEVEL AUTOMOTIVE TECH INC'),
+    ('Palacio de los jugos'),
+    ('Presidente Supermarket'),
+    ('RAM Retal Asset Management LLC'),
+    ('Reilly Auto Parts'),
+    ('Saver Auto Insurance'),
+    ('Seviano Gas'),
+    ('Super BINS (Amazon');
     
     
 /* Insertar transacciones realizadas en tabla transactions */    
+/*
 Select * from transactions;
-INSERT INTO transactions (date_transaction, id_account, id_shop, transaction_ref, Subtotal, Tax, Tip, TotalMount)
+INSERT INTO transactions (date_transaction, id_account, id_shop, id_category, transaction_ref, Subtotal, Tax, Tip, TotalMount)
 VALUES
-	('2026/09/20', 5, 	18, 'N/P', 	36.99, 		2.59, 	0.00, 	39.58),
-    ('2026/09/20', 5,	14, 'N/P',  100.98, 	7.07, 	0.00, 	108.05), 
-	('2026/09/20', 5,	23,	'N/P', 	43.12, 	 	1.26,	0.00, 	44.38),
-	('2026/09/21', 5,	11,	'N/P', 	54.45, 	 	3.06, 	0.00, 	57.51), 
+	('2026/09/20', 5, 	18, 1, 'N/P', 	36.99, 		2.59, 	0.00, 	39.58),
+    ('2026/09/20', 5,	14, 1, 'N/P',  100.98, 	7.07, 	0.00, 	108.05), 
+	('2026/09/20', 5,	23,	1, 'N/P', 	43.12, 	 	1.26,	0.00, 	44.38),
+	('2026/09/21', 5,	11,	1, 'N/P', 	54.45, 	 	3.06, 	0.00, 	57.51), 
 	('2026/09/22', 5,	23,	'N/P', 	13.84, 	 	0.97,	0.00, 	14.81), 
 	('2026/09/22', 5,	23,	'N/P',	20.00, 	 	1.40, 	0.00, 	21.40); 
+*/

@@ -15,11 +15,9 @@ router = APIRouter(prefix="/shops", tags=["mant_shops"])
 
 TABLE_NAME = "shops"
 PK_COLUMN = "id_shop"
-CATEGORIES_TABLE = "categories"
 
 
 class ShopIn(BaseModel):
-    id_category: int
     description_shops: str
 
 
@@ -38,33 +36,9 @@ def get_finance_connection():
 
 def validar_payload(payload: ShopIn):
     descripcion = payload.description_shops.strip()
-
-    if payload.id_category <= 0:
-        raise HTTPException(status_code=400, detail="Debes seleccionar una Category válida.")
     if not descripcion:
         raise HTTPException(status_code=400, detail="El Nombre del Comercio es obligatorio.")
-
-    return payload.id_category, descripcion
-
-
-@router.get("/api/options")
-def listar_categorias():
-    conn = None
-    cursor = None
-    try:
-        conn = get_finance_connection()
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute(
-            f"SELECT id_category, description_category FROM {CATEGORIES_TABLE} ORDER BY description_category"
-        )
-        return {"categories": cursor.fetchall()}
-    except Error as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    finally:
-        if cursor:
-            cursor.close()
-        if conn:
-            conn.close()
+    return descripcion
 
 
 @router.get("/api")
@@ -75,14 +49,9 @@ def listar_shops():
         conn = get_finance_connection()
         cursor = conn.cursor(dictionary=True)
         query = f"""
-            SELECT
-                s.{PK_COLUMN} AS id_shop,
-                s.id_category,
-                c.description_category,
-                s.description_shops
-            FROM {TABLE_NAME} s
-            LEFT JOIN {CATEGORIES_TABLE} c ON s.id_category = c.id_category
-            ORDER BY s.{PK_COLUMN}
+            SELECT {PK_COLUMN} AS id_shop, description_shops
+            FROM {TABLE_NAME}
+            ORDER BY {PK_COLUMN}
         """
         cursor.execute(query)
         return cursor.fetchall()
@@ -97,17 +66,14 @@ def listar_shops():
 
 @router.post("/api")
 def crear_shop(payload: ShopIn):
-    id_category, descripcion = validar_payload(payload)
+    descripcion = validar_payload(payload)
     conn = None
     cursor = None
     try:
         conn = get_finance_connection()
         cursor = conn.cursor()
-        query = f"""
-            INSERT INTO {TABLE_NAME} (id_category, description_shops)
-            VALUES (%s, %s)
-        """
-        cursor.execute(query, (id_category, descripcion))
+        query = f"INSERT INTO {TABLE_NAME} (description_shops) VALUES (%s)"
+        cursor.execute(query, (descripcion,))
         conn.commit()
         return {"id_shop": cursor.lastrowid, "message": "Registro creado correctamente."}
     except Error as e:
@@ -121,7 +87,7 @@ def crear_shop(payload: ShopIn):
 
 @router.put("/api/{record_id}")
 def actualizar_shop(record_id: int, payload: ShopIn):
-    id_category, descripcion = validar_payload(payload)
+    descripcion = validar_payload(payload)
     conn = None
     cursor = None
     try:
@@ -129,10 +95,10 @@ def actualizar_shop(record_id: int, payload: ShopIn):
         cursor = conn.cursor()
         query = f"""
             UPDATE {TABLE_NAME}
-            SET id_category = %s, description_shops = %s
+            SET description_shops = %s
             WHERE {PK_COLUMN} = %s
         """
-        cursor.execute(query, (id_category, descripcion, record_id))
+        cursor.execute(query, (descripcion, record_id))
         conn.commit()
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Registro no encontrado.")
@@ -189,13 +155,8 @@ def pantalla_shops():
                 margin-bottom: 20px;
             }
             h1 { margin: 0 0 16px; font-size: 22px; }
-            .form-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-                gap: 12px;
-                align-items: end;
-            }
-            .field { display: flex; flex-direction: column; }
+            .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+            .field { display: flex; flex-direction: column; flex: 1; min-width: 240px; }
             label { font-size: 13px; margin-bottom: 4px; color: #475569; font-weight: bold; }
             input, select {
                 padding: 10px 12px;
@@ -204,16 +165,13 @@ def pantalla_shops():
                 font-size: 14px;
                 background: #ffffff;
             }
-            .form-actions { display: flex; gap: 8px; margin-top: 14px; }
             .search-bar {
                 display: flex;
                 gap: 8px;
                 align-items: center;
                 margin-bottom: 14px;
             }
-            .search-bar input {
-                flex: 1;
-            }
+            .search-bar input { flex: 1; }
             .btn {
                 padding: 10px 16px;
                 border: none;
@@ -252,25 +210,15 @@ def pantalla_shops():
     </head>
     <body>
         <div class="card">
-            <h1>Comercios</h1>
-            <form id="form-shop">
+            <h1>Mantenimiento: Comercios</h1>
+            <form id="form-shop" class="form-row">
                 <input type="hidden" id="record-id" />
-                <div class="form-grid">
-                    <div class="field">
-                        <label for="id_category">Category</label>
-                        <select id="id_category" required>
-                            <option value="">-- Seleccionar Category --</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="description_shops">Nombre del Comercio</label>
-                        <input type="text" id="description_shops" placeholder="Ej. Publix" required />
-                    </div>
+                <div class="field">
+                    <label for="description_shops">Nombre del Comercio</label>
+                    <input type="text" id="description_shops" placeholder="Ej. Publix" required />
                 </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar</button>
-                    <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Cancelar</button>
-                </div>
+                <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar</button>
+                <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Cancelar</button>
             </form>
             <div id="mensaje"></div>
         </div>
@@ -280,7 +228,7 @@ def pantalla_shops():
                 <input
                     type="text"
                     id="search-input"
-                    placeholder="Buscar por ID, categoría o nombre del comercio..."
+                    placeholder="Buscar por ID o nombre del comercio..."
                     oninput="filtrarDatos()"
                 />
                 <button type="button" class="btn btn-secondary" onclick="limpiarBusqueda()">Limpiar</button>
@@ -290,7 +238,6 @@ def pantalla_shops():
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Category</th>
                         <th>Nombre del Comercio</th>
                         <th>Acciones</th>
                     </tr>
@@ -318,7 +265,6 @@ def pantalla_shops():
 
         <script>
             const API_URL = '/shops/api';
-            const OPTIONS_URL = '/shops/api/options';
 
             let todosLosDatos = [];
             let datosFiltrados = [];
@@ -347,25 +293,6 @@ def pantalla_shops():
                     .replace(/'/g, '&#39;');
             }
 
-            async function cargarOpciones() {
-                try {
-                    const res = await fetch(OPTIONS_URL);
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.detail || 'Error al cargar categorías');
-
-                    const selectCat = document.getElementById('id_category');
-                    selectCat.innerHTML = '<option value="">-- Seleccionar Category --</option>';
-                    data.categories.forEach(c => {
-                        const opt = document.createElement('option');
-                        opt.value = c.id_category;
-                        opt.textContent = c.description_category;
-                        selectCat.appendChild(opt);
-                    });
-                } catch (err) {
-                    mostrarMensaje(err.message, true);
-                }
-            }
-
             async function cargarDatos() {
                 try {
                     const res = await fetch(API_URL);
@@ -385,9 +312,7 @@ def pantalla_shops():
                     datosFiltrados = [...todosLosDatos];
                 } else {
                     datosFiltrados = todosLosDatos.filter(item => {
-                        const texto = normalizar(
-                            `${item.id_shop} ${item.description_category || ''} ${item.description_shops || ''}`
-                        );
+                        const texto = normalizar(`${item.id_shop} ${item.description_shops || ''}`);
                         return texto.includes(termino);
                     });
                 }
@@ -417,17 +342,15 @@ def pantalla_shops():
                 const total = datosFiltrados.length;
                 const totalPaginas = Math.max(1, Math.ceil(total / tamanoPagina));
                 const inicio = (paginaActual - 1) * tamanoPagina;
-                const fin = inicio + tamanoPagina;
-                const paginaDatos = datosFiltrados.slice(inicio, fin);
+                const paginaDatos = datosFiltrados.slice(inicio, inicio + tamanoPagina);
 
                 if (paginaDatos.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4">No hay registros que coincidan con la búsqueda.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="3">No hay registros que coincidan con la búsqueda.</td></tr>';
                 } else {
                     paginaDatos.forEach(item => {
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td>${item.id_shop}</td>
-                            <td>${escapeHtml(item.description_category || item.id_category || '')}</td>
                             <td>${escapeHtml(item.description_shops || '')}</td>
                             <td class="actions">
                                 <button type="button" class="btn btn-edit" onclick='editar(${JSON.stringify(item)})'>Editar</button>
@@ -461,7 +384,6 @@ def pantalla_shops():
 
             function editar(item) {
                 document.getElementById('record-id').value = item.id_shop;
-                document.getElementById('id_category').value = item.id_category ?? '';
                 document.getElementById('description_shops').value = item.description_shops || '';
                 document.getElementById('btn-guardar').textContent = 'Actualizar';
                 mostrarMensaje('Editando registro ID ' + item.id_shop);
@@ -469,7 +391,6 @@ def pantalla_shops():
 
             function limpiarFormulario() {
                 document.getElementById('record-id').value = '';
-                document.getElementById('id_category').value = '';
                 document.getElementById('description_shops').value = '';
                 document.getElementById('btn-guardar').textContent = 'Guardar';
             }
@@ -478,7 +399,6 @@ def pantalla_shops():
                 e.preventDefault();
                 const id = document.getElementById('record-id').value;
                 const payload = {
-                    id_category: parseInt(document.getElementById('id_category').value, 10),
                     description_shops: document.getElementById('description_shops').value
                 };
 
@@ -513,10 +433,7 @@ def pantalla_shops():
                 }
             }
 
-            (async function iniciar() {
-                await cargarOpciones();
-                await cargarDatos();
-            })();
+            cargarDatos();
         </script>
     </body>
     </html>

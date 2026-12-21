@@ -90,11 +90,8 @@ CREATE TABLE categories (
 /* Tabla de Comercios */
 CREATE TABLE shops (
 		id_shop 				int Not Null AUTO_INCREMENT,
-        id_category				int not null,
 		description_shops		varchar(35),
-		PRIMARY KEY (id_shop),
-        key `shops_foreign_id_category` (id_category),
-		Constraint `shops_foreign_id_category` Foreign Key (id_category) References `categories` (id_category) ON DELETE CASCADE ON UPDATE CASCADE
+		PRIMARY KEY (id_shop)
 		);
 
 /* Tabla de transacciones o movimientos por cuenta */
@@ -104,6 +101,7 @@ CREATE TABLE transactions (
         id_account				int Not Null,
         transaction_ref			Varchar(25),
         id_shop 				Int Not Null,
+        id_category				int not null,
         Subtotal				Decimal(12,2) Not Null,
         tax						Decimal(12,2) Not Null,
         tip						Decimal(12,2) Not Null,
@@ -112,5 +110,7 @@ CREATE TABLE transactions (
 		key `transaction_foreign_id_account` (id_account),
 		Constraint `transaction_foreign_id_account` Foreign Key (id_account) References `accounts` (id_account) ON DELETE CASCADE ON UPDATE CASCADE,
         key `transaction_foreign_id_shop` (id_shop),
-		Constraint `transaction_foreign_id_shop` Foreign Key (id_shop) References `shops` (id_shop) ON DELETE CASCADE ON UPDATE CASCADE
+		Constraint `transaction_foreign_id_shop` Foreign Key (id_shop) References `shops` (id_shop) ON DELETE CASCADE ON UPDATE CASCADE,
+		key `transaction_foreign_id_category` (id_category),
+		Constraint `transaction_foreign_id_category` Foreign Key (id_category) References `categories` (id_category) ON DELETE CASCADE ON UPDATE CASCADE
 		);
