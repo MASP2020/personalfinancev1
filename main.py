@@ -9,6 +9,7 @@ from mant_banks import router as banks_router
 from mant_accounts import router as accounts_router
 from mant_categories import router as categories_router
 from mant_shops import router as shops_router
+from mant_transactions import router as transactions_router
 
 from fastapi import FastAPI, HTTPException #, FastAPI, Depends, status
 from fastapi.responses import HTMLResponse
@@ -23,7 +24,7 @@ import uvicorn
 # 2.- Creación de variables
 
 MENU_OPCIONES = [
-    {"id": "inicio", "titulo": "Inicio", "descripcion": "Resumen general de PYTHONPJ-02."},
+    {"id": "inicio", "titulo": "Inicio", "descripcion": "Resumen general de Personal Finance v1.0."},
     {
         "id": "mantenimientos",
         "titulo": "Mantenimientos",
@@ -61,8 +62,61 @@ MENU_OPCIONES = [
             },
         ],
     },
-    {"id": "operaciones", "titulo": "Operaciones", "descripcion": "Procesos y movimientos diarios."},
-    {"id": "reportes", "titulo": "Reportes", "descripcion": "Consultas y exportación de informes."},
+    {
+        "id": "operaciones",
+        "titulo": "Operaciones",
+        "descripcion": "Procesos y movimientos diarios.",
+        "submenu": [
+            {
+                "id": "agregar_transacciones",
+                "titulo": "Agregar transacciones",
+                "descripcion": "Registrar ingresos o gastos manualmente.",
+                "url": "/transactions/",
+            },
+            {
+                "id": "importar_transacciones",
+                "titulo": "Importar transacciones",
+                "descripcion": "Cargar transacciones desde un archivo.",
+            },
+        ],
+    },
+    {
+        "id": "reportes",
+        "titulo": "Reportes",
+        "descripcion": "Consultas y exportación de informes.",
+        "submenu": [
+            {
+                "id": "rep_tipos_cuentas",
+                "titulo": "Transacciones por tipos de cuentas",
+                "descripcion": "Resumen de transacciones agrupadas por tipo de cuenta.",
+            },
+            {
+                "id": "rep_bancos",
+                "titulo": "Transacciones por bancos",
+                "descripcion": "Resumen de transacciones agrupadas por banco.",
+            },
+            {
+                "id": "rep_cuentas_banco",
+                "titulo": "Transacciones por cuentas de banco",
+                "descripcion": "Detalle de transacciones por cada cuenta bancaria.",
+            },
+            {
+                "id": "rep_categorias_gastos",
+                "titulo": "Transacciones por categoría de gastos",
+                "descripcion": "Resumen de transacciones agrupadas por categoría de gasto.",
+            },
+            {
+                "id": "rep_comercios",
+                "titulo": "Transacciones por comercios",
+                "descripcion": "Resumen de transacciones agrupadas por comercio.",
+            },
+            {
+                "id": "rep_fechas",
+                "titulo": "Transacciones por fechas",
+                "descripcion": "Consulta de transacciones filtradas por rango de fechas.",
+            },
+        ],
+    },
     {"id": "configuraciones", "titulo": "Importación / Configuraciones", "descripcion": "Carga de datos y ajustes del sistema."},
     {"id": "salir", "titulo": "Salir", "descripcion": "Has salido de la vista actual. Puedes volver desde el menú lateral."},
 ]
@@ -72,12 +126,14 @@ MENU_OPCIONES = [
 # 3.- Definición de funciones generales
 
 app = FastAPI()
-app.title = "Application name: PYTHONPJ-02"
+app.title = "Application name: Personal Finance v1.0"
 app.include_router(type_accounts_router)
 app.include_router(banks_router)
 app.include_router(accounts_router)
 app.include_router(categories_router)
 app.include_router(shops_router)
+app.include_router(transactions_router)
+
 
 def generar_html_menu():
     bloques = []
@@ -85,7 +141,7 @@ def generar_html_menu():
         activo = " active" if i == 0 else ""
         if "submenu" in op:
             sub_items = "\n".join(
-                f'<button type="button" class="nav-subitem" '
+                f'<button type="button" class="nav-subitem" title="{sub["titulo"]}" '
                 f'onclick="seleccionarOpcion(\'{sub["id"]}\', \'{sub["titulo"]}\', \'{sub["descripcion"]}\', this, \'{sub.get("url", "")}\')">'
                 f'{sub["titulo"]}</button>'
                 for sub in op["submenu"]
@@ -139,7 +195,7 @@ def home():
                 color: #1f2937;
             }}
             .sidebar {{
-                width: 260px;
+                width: 280px;
                 background: #1e293b;
                 color: #f8fafc;
                 display: flex;
