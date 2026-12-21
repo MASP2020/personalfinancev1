@@ -162,7 +162,7 @@ def listar_transactions():
             LEFT JOIN {ACCOUNTS_TABLE} a ON tr.id_account = a.id_account
             LEFT JOIN {CATEGORIES_TABLE} c ON tr.id_category = c.id_category
             LEFT JOIN {SHOPS_TABLE} s ON tr.id_shop = s.id_shop
-            ORDER BY tr.date_transaction DESC, tr.{PK_COLUMN} DESC
+            ORDER BY tr.{PK_COLUMN} DESC
         """
         cursor.execute(query)
         rows = cursor.fetchall()
@@ -269,7 +269,7 @@ def pantalla_transactions():
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Agregar transacciones</title>
+        <title>Transacciones</title>
         <style>
             * { box-sizing: border-box; font-family: Arial, sans-serif; }
             body { margin: 0; padding: 24px; background: #f4f6f9; color: #1f2937; }
@@ -341,7 +341,7 @@ def pantalla_transactions():
     </head>
     <body>
         <div class="card">
-            <h1>Operaciones: Agregar transacciones</h1>
+            <h1>Operaciones: Transacciones</h1>
             <form id="form-transaction">
                 <input type="hidden" id="record-id" />
                 <div class="form-grid">

@@ -71,7 +71,7 @@ MENU_OPCIONES = [
         "submenu": [
             {
                 "id": "agregar_transacciones",
-                "titulo": "Agregar transacciones",
+                "titulo": "Transacciones",
                 "descripcion": "Registrar ingresos o gastos manualmente.",
                 "url": "/transactions/",
             },

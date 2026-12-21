@@ -18,11 +18,13 @@ router = APIRouter(prefix="/import", tags=["import_transactions"])
 
 TABLE_NAME = "transactions"
 ACCOUNTS_TABLE = "accounts"
+CATEGORIES_TABLE = "categories"
 SHOPS_TABLE = "shops"
 
 REQUIRED_COLUMNS = [
     "date_transaction",
     "id_account",
+    "id_category",
     "id_shop",
     "subtotal",
     "tax",
@@ -118,7 +120,7 @@ async def importar_excel(file: UploadFile = File(...)):
         conn = get_finance_connection()
         cursor = conn.cursor(dictionary=True)
 
-        # Mapas de referencia desde accounts y shops
+        # Mapas de referencia desde accounts, categories y shops
         cursor.execute(f"SELECT id_account, Account FROM {ACCOUNTS_TABLE}")
         accounts_rows = cursor.fetchall()
         valid_accounts = {r["id_account"] for r in accounts_rows}
@@ -126,6 +128,15 @@ async def importar_excel(file: UploadFile = File(...)):
             str(r["Account"]).strip().lower(): r["id_account"]
             for r in accounts_rows
             if r.get("Account") is not None
+        }
+
+        cursor.execute(f"SELECT id_category, description_category FROM {CATEGORIES_TABLE}")
+        categories_rows = cursor.fetchall()
+        valid_categories = {r["id_category"] for r in categories_rows}
+        categories_by_text = {
+            str(r["description_category"]).strip().lower(): r["id_category"]
+            for r in categories_rows
+            if r.get("description_category") is not None
         }
 
         cursor.execute(f"SELECT id_shop, description_shops FROM {SHOPS_TABLE}")
@@ -142,8 +153,8 @@ async def importar_excel(file: UploadFile = File(...)):
 
         insert_sql = f"""
             INSERT INTO {TABLE_NAME}
-                (date_transaction, id_account, id_shop, Subtotal, Tax, Tip, TotalMount)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                (date_transaction, id_account, id_category, id_shop, Subtotal, Tax, Tip, TotalMount)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         registros = []
@@ -161,6 +172,11 @@ async def importar_excel(file: UploadFile = File(...)):
             id_account = resolver_id(fila[indices["id_account"]], valid_accounts, accounts_by_text)
             if id_account is None:
                 errores.append(f"Fila {num_fila}: id_account no existe en la tabla accounts.")
+                continue
+
+            id_category = resolver_id(fila[indices["id_category"]], valid_categories, categories_by_text)
+            if id_category is None:
+                errores.append(f"Fila {num_fila}: id_category no existe en la tabla categories.")
                 continue
 
             id_shop = resolver_id(fila[indices["id_shop"]], valid_shops, shops_by_text)
@@ -182,7 +198,7 @@ async def importar_excel(file: UploadFile = File(...)):
                 errores.append(f"Fila {num_fila}: monto numérico inválido.")
                 continue
 
-            registros.append((fecha_sql, id_account, id_shop, subtotal, tax, tip, totalmount))
+            registros.append((fecha_sql, id_account, id_category, id_shop, subtotal, tax, tip, totalmount))
 
         if not registros:
             raise HTTPException(
@@ -299,7 +315,7 @@ def pantalla_import():
             <p>Selecciona un archivo de MS Excel (<strong>.xlsx</strong>) para cargar transacciones en la tabla <strong>transactions</strong>.</p>
             <div class="cols">
                 <strong>Columnas requeridas en la primera fila:</strong><br />
-                date_transaction, id_account, id_shop, subtotal, tax, tip, totalmount
+                date_transaction, id_account, id_category, id_shop, subtotal, tax, tip, totalmount
             </div>
             <form id="form-import" class="upload-row">
                 <input type="file" id="excel-file" accept=".xlsx" required />
