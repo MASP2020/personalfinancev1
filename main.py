@@ -26,6 +26,7 @@ from rep_transcuentasbancos import router as rep_transcuentasbancos_router
 from rep_transcategoriasgastos import router as rep_transcategoriasgastos_router
 from rep_transcomercios import router as rep_transcomercios_router
 from rep_transbydate import router as rep_transbydate_router
+from rep_taxesbydate import router as rep_taxesbydate_router
 
 # "import" es palabra reservada en Python, se carga con importlib
 import_module = importlib.import_module("import")
@@ -56,6 +57,7 @@ app.include_router(rep_transcuentasbancos_router)
 app.include_router(rep_transcategoriasgastos_router)
 app.include_router(rep_transcomercios_router)
 app.include_router(rep_transbydate_router)
+app.include_router(rep_taxesbydate_router)
 
 # Registrar routers de Importación / Configuraciones
 app.include_router(import_router)
@@ -839,6 +841,7 @@ def build_main_html(user: dict, dashboard: dict) -> str:
                     <li><button class="nav-link" onclick="loadModule('/reports/by-category/', 'Transacciones por categoría de gastos', this)">Transacciones por categoría de gastos</button></li>
                     <li><button class="nav-link" onclick="loadModule('/reports/by-shop/', 'Transacciones por comercios', this)">Transacciones por comercios</button></li>
                     <li><button class="nav-link" onclick="loadModule('/reports/by-date/', 'Transacciones por fecha', this)">Transacciones por fecha</button></li>
+                    <li><button class="nav-link" onclick="loadModule('/reports/taxes-by-date/', 'Taxes pagados por mes/año', this)">Taxes pagados por mes/año</button></li>
                 </ul>
             </li>
 

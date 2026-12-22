@@ -9,7 +9,7 @@ Use finance;
 
 DROP TABLE IF EXISTS `users`;
 DROP TABLE IF EXISTS `roles`;
-DROP TABLE IF EXISTS `transactions`;
+/* DROP TABLE IF EXISTS `transactions`; */
 DROP TABLE IF EXISTS `accounts`;
 DROP TABLE IF EXISTS `type_accounts`;
 DROP TABLE IF EXISTS `Banks`;

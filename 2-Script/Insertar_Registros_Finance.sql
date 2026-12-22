@@ -65,16 +65,17 @@ VALUES
     ('Banco Popular', 	'María de Jesús', 			'809-111-1111', 'MariadeJesus@correo1.com'),
 	('Banco BHD', 		'Pedro de la Iglesias', 	'809-222-2222', 'PedrodelaIglesias@correo2.com'),
     ('Wells Fargo', 	'Juan Bautista', 			'809-333-3333', 'JuanBautista@correo3.com'),
-    ('Banco x', 		'Elías el Profeta', 		'809-444-4444', 'EliaselProfeta@correo4.com');
+    ('Banco x', 		'Elías el Profeta', 		'809-444-4444', 'EliaselProfeta@correo4.com'),
+    ('MASP', 		  	'MASP', 					'809-444-4444', 'masp@correo5.com');
 
 /* Insertar datos tabla type_accounts */
 INSERT INTO accounts (account, currency, id_bank, id_type_account)
 VALUES 
-	('123123123123', 'RD$', 	2, 1),
-    ('234234234234', 'USD$', 	3, 2),
-    ('345345345345', 'EUR', 	1, 3),
-    ('456456456456', 'RD$', 	2, 4),
-    ('4540-9999-8578-2345', 'RD$', 	2, 5);
+	('Efectivo', 			'RD$', 	5, 1),
+    ('234234234234', 		'USD$', 3, 2),
+    ('345345345345', 		'EUR', 	1, 3),
+    ('456456456456', 		'RD$', 	2, 4),
+    ('XXXX-XXXX-XXXX-5137', 'RD$', 	2, 5);
 
 /* Insertar datos en la tabla de categorías */
 INSERT INTO categories (description_category)
@@ -119,30 +120,37 @@ VALUES
 	('Target Sawgrass'),
 	('Walgreens'),
 	('Walmart Supermarket'),
-    ('Shell'),
-    ('Shell'),
-    ('7ven Eleven'),
-    ('Avance Autoparts'),
-    ('Car Wash'),
-    ('Chevhron'),
-    ('CVS Pharmacy'),
-    ('El Imperio de la Comida'),
-    ('Fresco Supermarket'),
-    ('Jorge Luis Llona Vega'),
-    ('KWIK STOP'),
-    ('Little Caesars'),
-    ('Marathon'),
-    ('McDonals Restaurant'),
-    ('Navarro Discount Farmacy'),
-    ('NEW LEVEL AUTOMOTIVE TECH INC'),
-    ('Palacio de los jugos'),
-    ('Presidente Supermarket'),
-    ('RAM Retal Asset Management LLC'),
-    ('Reilly Auto Parts'),
-    ('Saver Auto Insurance'),
-    ('Seviano Gas'),
-    ('Super BINS (Amazon'),
-    ('Little Caesars');
+	('Shell'),
+	('Shell'),
+	('7ven Eleven'),
+	('Avance Autoparts'),
+	('Car Wash'),
+	('Chevhron'),
+	('CVS Pharmacy'),
+	('El Imperio de la Comida'),
+	('Fresco Supermarket'),
+	('Jorge Luis Llona Vega'),
+	('KWIK STOP'),
+	('Little Caesars'),
+	('Marathon'),
+	('McDonals Restaurant'),
+	('Navarro Discount Farmacy'),
+	('NEW LEVEL AUTOMOTIVE TECH INC'),
+	('Palacio de los jugos'),
+	('Presidente Supermarket'),
+	('RAM Retal Asset Management LLC'),
+	('Reilly Auto Parts'),
+	('Saver Auto Insurance'),
+	('Seviano Gas'),
+	('Super BINS (Amazon'),
+	('Little Caesars'),
+	('Pizza Hut'),
+	('Sunshine Exxon 802'),
+	('Best By'),
+	('Don Pan Hialeah'),
+	('Burlington'),
+	('UPS Store');
+
     
     
 /* Insertar transacciones realizadas en tabla transactions */    
