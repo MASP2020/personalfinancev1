@@ -1,9 +1,11 @@
 # 1.- Importar módulos o librerías
 from datetime import datetime
+from decimal import Decimal
 import hashlib
 import hmac
 import html
 import importlib
+import json
 import secrets
 from urllib.parse import quote_plus
 from fastapi import FastAPI, Form, Request
@@ -88,6 +90,127 @@ def get_current_user(request: Request):
     if not token:
         return None
     return ACTIVE_SESSIONS.get(token)
+
+
+def get_last_3_months(now: datetime):
+    """Devuelve los últimos 3 meses calendario en orden cronológico [(año, mes, etiqueta), ...]."""
+    months = []
+    for offset in (2, 1, 0):
+        year = now.year
+        month = now.month - offset
+        if month <= 0:
+            month += 12
+            year -= 1
+        label = datetime(year, month, 1).strftime("%B %Y")
+        months.append((year, month, label))
+    return months
+
+
+def get_dashboard_data() -> dict:
+    now = datetime.now()
+    current_year = now.year
+    last_3 = get_last_3_months(now)
+
+    monthly_totals = {m: 0.0 for m in range(1, 13)}
+    shops_by_month = []
+    cats_by_month = []
+    error_msg = ""
+
+    try:
+        conn = get_finance_connection()
+        cursor = conn.cursor(dictionary=True)
+        try:
+            # a) Gastos por mes/año del año en curso
+            cursor.execute(
+                """
+                SELECT MONTH(date_transaction) AS mes,
+                       COALESCE(SUM(TotalMount), 0) AS total
+                FROM transactions
+                WHERE YEAR(date_transaction) = %s
+                GROUP BY MONTH(date_transaction)
+                ORDER BY mes ASC
+                """,
+                (current_year,),
+            )
+            for row in cursor.fetchall():
+                mes_num = int(row["mes"])
+                if 1 <= mes_num <= 12:
+                    monthly_totals[mes_num] = float(Decimal(str(row["total"] or 0)))
+
+            # b) Gastos por Comercios para cada uno de los últimos 3 meses
+            for yr, mo, label in last_3:
+                cursor.execute(
+                    """
+                    SELECT COALESCE(sh.description_shops, 'Sin Comercio') AS label,
+                           COALESCE(SUM(tr.TotalMount), 0) AS total
+                    FROM transactions tr
+                    LEFT JOIN shops sh ON tr.id_shop = sh.id_shop
+                    WHERE YEAR(tr.date_transaction) = %s
+                      AND MONTH(tr.date_transaction) = %s
+                    GROUP BY label
+                    ORDER BY total DESC
+                    """,
+                    (yr, mo),
+                )
+                rows = cursor.fetchall()
+                labels = [str(r["label"]) for r in rows]
+                values = [round(float(Decimal(str(r["total"] or 0))), 2) for r in rows]
+                shops_by_month.append({
+                    "id": f"shop_{yr}_{mo}",
+                    "label": label,
+                    "labels": labels,
+                    "values": values,
+                    "total": round(sum(values), 2),
+                })
+
+            # c) Gastos por Categoría para cada uno de los últimos 3 meses
+            for yr, mo, label in last_3:
+                cursor.execute(
+                    """
+                    SELECT COALESCE(cat.description_category, 'Sin Categoría') AS label,
+                           COALESCE(SUM(tr.TotalMount), 0) AS total
+                    FROM transactions tr
+                    LEFT JOIN categories cat ON tr.id_category = cat.id_category
+                    WHERE YEAR(tr.date_transaction) = %s
+                      AND MONTH(tr.date_transaction) = %s
+                    GROUP BY label
+                    ORDER BY total DESC
+                    """,
+                    (yr, mo),
+                )
+                rows = cursor.fetchall()
+                labels = [str(r["label"]) for r in rows]
+                values = [round(float(Decimal(str(r["total"] or 0))), 2) for r in rows]
+                cats_by_month.append({
+                    "id": f"cat_{yr}_{mo}",
+                    "label": label,
+                    "labels": labels,
+                    "values": values,
+                    "total": round(sum(values), 2),
+                })
+        finally:
+            cursor.close()
+            conn.close()
+    except Exception as exc:
+        error_msg = f"No se pudieron cargar las estadísticas: {exc}"
+        for yr, mo, label in last_3:
+            if len(shops_by_month) < 3:
+                shops_by_month.append({"id": f"shop_{yr}_{mo}", "label": label, "labels": [], "values": [], "total": 0.0})
+            if len(cats_by_month) < 3:
+                cats_by_month.append({"id": f"cat_{yr}_{mo}", "label": label, "labels": [], "values": [], "total": 0.0})
+
+    month_names_short = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+    bar_labels = [f"{month_names_short[m - 1]}/{current_year}" for m in range(1, 13)]
+    bar_values = [round(monthly_totals[m], 2) for m in range(1, 13)]
+
+    return {
+        "year": current_year,
+        "bar_labels": bar_labels,
+        "bar_values": bar_values,
+        "shops_by_month": shops_by_month,
+        "cats_by_month": cats_by_month,
+        "error": error_msg,
+    }
 
 
 @app.middleware("http")
@@ -252,11 +375,45 @@ def build_login_html(error: str = "") -> str:
 </html>"""
 
 
-def build_main_html(user: dict) -> str:
+def build_pie_card_html(item: dict) -> str:
+    title = html.escape(item["label"])
+    total_str = f"${item['total']:,.2f}"
+    if item["values"]:
+        body = f'<div class="chart-wrap pie-wrap"><canvas id="{item["id"]}"></canvas></div>'
+    else:
+        body = '<div class="empty-chart">Sin gastos registrados en este mes.</div>'
+    return f"""
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3>{title}</h3>
+                <span class="mini-total">{total_str}</span>
+            </div>
+            {body}
+        </div>
+    """
+
+
+def build_main_html(user: dict, dashboard: dict) -> str:
     today_us = datetime.now().strftime("%m/%d/%Y")
     full_name = html.escape(f"{user.get('FirstName', '')} {user.get('LastName', '')}".strip() or user.get("login", ""))
     role_name = html.escape(str(user.get("descriptionrol") or ""))
     user_badge_text = f"{full_name} ({role_name})" if role_name else full_name
+
+    year_total = sum(dashboard["bar_values"])
+
+    error_banner = (
+        f'<div class="dash-error">{html.escape(dashboard["error"])}</div>'
+        if dashboard.get("error")
+        else ""
+    )
+
+    shops_cards_html = "".join(build_pie_card_html(m) for m in dashboard["shops_by_month"])
+    cats_cards_html = "".join(build_pie_card_html(m) for m in dashboard["cats_by_month"])
+
+    bar_labels_json = json.dumps(dashboard["bar_labels"], ensure_ascii=False)
+    bar_values_json = json.dumps(dashboard["bar_values"])
+    shops_by_month_json = json.dumps(dashboard["shops_by_month"], ensure_ascii=False)
+    cats_by_month_json = json.dumps(dashboard["cats_by_month"], ensure_ascii=False)
 
     return f"""<!DOCTYPE html>
 <html lang="es">
@@ -264,6 +421,7 @@ def build_main_html(user: dict) -> str:
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Personal Finance v1.0</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * {{
             box-sizing: border-box;
@@ -468,22 +626,149 @@ def build_main_html(user: dict) -> str:
             min-height: 76vh;
         }}
 
+        /* Encabezado superior + Dashboard Estadístico */
         #welcome-panel {{
-            padding: 48px 28px;
-            text-align: center;
-            margin: auto 0;
+            padding: 22px 26px 28px 26px;
+            width: 100%;
         }}
 
-        #welcome-panel h1 {{
-            margin: 0 0 10px 0;
+        .welcome-header {{
+            text-align: center;
+            padding-bottom: 16px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e2e8f0;
+        }}
+
+        .welcome-header h1 {{
+            margin: 0 0 6px 0;
             color: #1e3a8a;
             font-size: 28px;
         }}
 
-        #welcome-panel p {{
+        .welcome-header p {{
             margin: 0;
             color: #475569;
+            font-size: 14.5px;
+        }}
+
+        .dashboard-title-row {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }}
+
+        .dashboard-title {{
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+        }}
+
+        .kpi-pill {{
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12.5px;
+            color: #334155;
+        }}
+
+        .kpi-pill strong {{
+            color: #1e3a8a;
+        }}
+
+        .section-heading {{
             font-size: 15px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin: 22px 0 10px 0;
+            padding-left: 8px;
+            border-left: 4px solid #1e3a8a;
+        }}
+
+        .dash-error {{
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+        }}
+
+        .charts-grid-3 {{
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }}
+
+        .chart-card {{
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+        }}
+
+        .chart-card-header {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }}
+
+        .chart-card h3 {{
+            margin: 0;
+            font-size: 13.5px;
+            color: #0f172a;
+        }}
+
+        .mini-total {{
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e3a8a;
+            background-color: #dbeafe;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }}
+
+        .chart-wrap {{
+            position: relative;
+            width: 100%;
+            height: 260px;
+        }}
+
+        .pie-wrap {{
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }}
+
+        .empty-chart {{
+            height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-size: 13px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            background-color: #ffffff;
+            text-align: center;
+            padding: 14px;
+        }}
+
+        @media (max-width: 1120px) {{
+            .charts-grid-3 {{
+                grid-template-columns: 1fr;
+            }}
         }}
 
         #modulo-frame {{
@@ -591,8 +876,39 @@ def build_main_html(user: dict) -> str:
         <main class="content">
             <div class="card">
                 <div id="welcome-panel">
-                    <h1>Personal Finance v1.0</h1>
-                    <p>Bienvenido, {full_name}. Selecciona una opción en el menú lateral para comenzar.</p>
+                    <div class="welcome-header">
+                        <h1>Personal Finance v1.0</h1>
+                        <p>Bienvenido, {full_name}. Selecciona una opción en el menú lateral para comenzar.</p>
+                    </div>
+
+                    <div class="dashboard-title-row">
+                        <h2 class="dashboard-title">Dashboard Estadístico</h2>
+                        <div class="kpi-pill">Total Año {dashboard['year']}: <strong>${year_total:,.2f}</strong></div>
+                    </div>
+
+                    {error_banner}
+
+                    <!-- a) Barra anual -->
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <h3>Total de Gastos por Mes/Año ({dashboard['year']})</h3>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas id="monthlyBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- b) 3 pasteles de Comercios (últimos 3 meses) -->
+                    <div class="section-heading">Gastos por Comercios (Últimos 3 meses)</div>
+                    <div class="charts-grid-3">
+                        {shops_cards_html}
+                    </div>
+
+                    <!-- c) 3 pasteles de Categoría (últimos 3 meses) -->
+                    <div class="section-heading">Gastos por Categoría (Últimos 3 meses)</div>
+                    <div class="charts-grid-3">
+                        {cats_cards_html}
+                    </div>
                 </div>
                 <iframe id="modulo-frame" title="Módulo activo"></iframe>
             </div>
@@ -644,6 +960,105 @@ def build_main_html(user: dict) -> str:
                 window.location.href = '/logout';
             }}
         }}
+
+        // Configuración de gráficos (Chart.js)
+        const palette = [
+            '#1e3a8a', '#2563eb', '#0284c7', '#0d9488', '#16a34a',
+            '#ca8a04', '#ea580c', '#dc2626', '#9333ea', '#db2777',
+            '#475569', '#64748b'
+        ];
+
+        function formatUSD(value) {{
+            return '$' + Number(value || 0).toLocaleString('en-US', {{
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }});
+        }}
+
+        function renderPie(canvasId, labels, values, colorOffset) {{
+            const ctx = document.getElementById(canvasId);
+            if (!ctx || !values || values.length === 0) return;
+            new Chart(ctx, {{
+                type: 'pie',
+                data: {{
+                    labels: labels,
+                    datasets: [{{
+                        data: values,
+                        backgroundColor: labels.map((_, i) => palette[(i + colorOffset) % palette.length]),
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }}]
+                }},
+                options: {{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {{
+                        legend: {{
+                            position: 'bottom',
+                            labels: {{
+                                boxWidth: 12,
+                                font: {{ size: 11 }}
+                            }}
+                        }},
+                        tooltip: {{
+                            callbacks: {{
+                                label: ctx => ` ${{ctx.label}}: ${{formatUSD(ctx.parsed)}}`
+                            }}
+                        }}
+                    }}
+                }}
+            }});
+        }}
+
+        const barLabels = {bar_labels_json};
+        const barValues = {bar_values_json};
+        const shopsByMonth = {shops_by_month_json};
+        const catsByMonth = {cats_by_month_json};
+
+        // a) Gráfico de barra - Gastos por Mes/Año (año en curso)
+        const monthlyCtx = document.getElementById('monthlyBarChart');
+        if (monthlyCtx) {{
+            new Chart(monthlyCtx, {{
+                type: 'bar',
+                data: {{
+                    labels: barLabels,
+                    datasets: [{{
+                        label: 'Total Gastado (USD)',
+                        data: barValues,
+                        backgroundColor: 'rgba(30, 58, 138, 0.85)',
+                        borderColor: '#1e3a8a',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }}]
+                }},
+                options: {{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {{
+                        legend: {{ display: false }},
+                        tooltip: {{
+                            callbacks: {{
+                                label: ctx => ' ' + formatUSD(ctx.parsed.y)
+                            }}
+                        }}
+                    }},
+                    scales: {{
+                        y: {{
+                            beginAtZero: true,
+                            ticks: {{
+                                callback: value => formatUSD(value)
+                            }}
+                        }}
+                    }}
+                }}
+            }});
+        }}
+
+        // b) 3 pasteles de Comercios (últimos 3 meses)
+        shopsByMonth.forEach((m, idx) => renderPie(m.id, m.labels, m.values, idx));
+
+        // c) 3 pasteles de Categoría (últimos 3 meses)
+        catsByMonth.forEach((m, idx) => renderPie(m.id, m.labels, m.values, idx + 3));
     </script>
 </body>
 </html>"""
@@ -736,7 +1151,8 @@ def home(request: Request):
     user = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
-    return HTMLResponse(content=build_main_html(user))
+    dashboard = get_dashboard_data()
+    return HTMLResponse(content=build_main_html(user, dashboard))
 
 
 # 4.- Ejecución
