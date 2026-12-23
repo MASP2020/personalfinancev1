@@ -16,8 +16,10 @@ from mant_type_accounts import router as type_accounts_router
 from mant_banks import router as banks_router
 from mant_accounts import router as accounts_router
 from mant_categories import router as categories_router
+from mant_income_categories import router as income_categories_router
 from mant_shops import router as shops_router
 from mant_transactions import router as transactions_router
+from mant_income import router as income_router
 from mant_users import router as users_router
 from mant_roles import router as roles_router
 from rep_transtipocuenta import router as rep_transtipocuenta_router
@@ -45,10 +47,12 @@ app.include_router(type_accounts_router)
 app.include_router(banks_router)
 app.include_router(accounts_router)
 app.include_router(categories_router)
+app.include_router(income_categories_router)
 app.include_router(shops_router)
 
 # Registrar routers de Operaciones
 app.include_router(transactions_router)
+app.include_router(income_router)
 
 # Registrar routers de Reportes
 app.include_router(rep_transtipocuenta_router)
@@ -813,6 +817,7 @@ def build_main_html(user: dict, dashboard: dict) -> str:
                     <li><button class="nav-link" onclick="loadModule('/banks/', 'Bancos', this)">Bancos</button></li>
                     <li><button class="nav-link" onclick="loadModule('/accounts/', 'Cuentas de Bancos', this)">Cuentas de Bancos</button></li>
                     <li><button class="nav-link" onclick="loadModule('/categories/', 'Categorías de gastos', this)">Categorías de gastos</button></li>
+                    <li><button class="nav-link" onclick="loadModule('/income-categories/', 'Categorías de Ingresos', this)">Categorías de Ingresos</button></li>
                     <li><button class="nav-link" onclick="loadModule('/shops/', 'Comercios', this)">Comercios</button></li>
                 </ul>
             </li>
@@ -825,6 +830,7 @@ def build_main_html(user: dict, dashboard: dict) -> str:
                 </button>
                 <ul class="submenu">
                     <li><button class="nav-link" onclick="loadModule('/transactions/', 'Agregar transacciones', this)">Agregar transacciones</button></li>
+                    <li><button class="nav-link" onclick="loadModule('/income/', 'Registrar ingresos', this)">Registrar ingresos</button></li>
                 </ul>
             </li>
 
